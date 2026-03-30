@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EchoDrop - Mesh Messaging. No Internet.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════
+   TOKENS
+═══════════════════════════════════ */
+:root{
+  --bg:       #0A0906;
+  --card:     #141210;
+  --surface:  #1A1714;
+  --lift:     #211E1A;
+  --amber:    #D4935A;
+  --amber-dk: #A86D38;
+  --amber-lt: #F0B47A;
+  --glow:     rgba(212,147,90,.25);
+  --glow-sm:  rgba(212,147,90,.12);
+  --red:      #E05252;
+  --green:    #6BAF8A;
+  --text:     #F0EAE0;
+  --text2:    #6B6460;
+  --text3:    #302E2B;
+  --border:   rgba(255,255,255,.06);
+  --divider:  rgba(255,255,255,.04);
+  --syne:     'Syne', sans-serif;
+  --dm:       'DM Sans', sans-serif;
+  --mono:     'JetBrains Mono', monospace;
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--dm);
+  font-weight:400;
+  line-height:1.65;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  cursor:none;
+}
+
+/* ═══════════════════════════════════
+   CURSOR
+═══════════════════════════════════ */
+.cursor{
+  position:fixed;width:10px;height:10px;
+  background:var(--amber);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:transform .08s,width .2s,height .2s,opacity .2s;
+  mix-blend-mode:normal;
+}
+.cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1.5px solid var(--amber);border-radius:50%;
+  pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:transform .18s ease,width .2s,height .2s,opacity .25s;
+  opacity:.5;
+}
+body:has(a:hover) .cursor,.cursor.hover{width:16px;height:16px;opacity:.6;}
+body:has(a:hover) .cursor-ring,.cursor-ring.hover{width:56px;height:56px;opacity:.25;}
+body:has(button:hover) .cursor,.cursor.btn-hover{background:var(--amber);box-shadow:0 0 16px var(--amber);}
+
+/* ═══════════════════════════════════
+   NOISE + GRAIN OVERLAY
+═══════════════════════════════════ */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9990;opacity:.6;
+}
+
+/* ═══════════════════════════════════
+   NAV
+═══════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:0 40px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(10,9,6,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  animation:fadeDown .6s ease both;
+}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+
+.nav-logo{
+  font-family:var(--mono);font-size:15px;font-weight:700;
+  color:var(--amber);letter-spacing:-.01em;
+  text-shadow:0 0 24px var(--glow);
+  text-decoration:none;
+}
+.nav-links{display:flex;gap:32px;list-style:none;}
+.nav-links a{
+  font-size:12px;font-weight:500;color:var(--text2);
+  text-decoration:none;letter-spacing:.04em;text-transform:uppercase;
+  transition:color .2s;
+}
+.nav-links a:hover{color:var(--amber);}
+.nav-cta{
+  background:var(--amber);color:#000;
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  padding:9px 18px;border-radius:8px;
+  text-decoration:none;letter-spacing:.02em;
+  box-shadow:0 0 20px var(--glow);
+  transition:transform .1s,box-shadow .2s;
+}
+.nav-cta:hover{transform:scale(1.03);box-shadow:0 0 32px var(--glow);}
+
+/* ═══════════════════════════════════
+   HERO
+═══════════════════════════════════ */
+#hero{
+  min-height:100vh;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:80px 24px 60px;
+  position:relative;overflow:hidden;
+}
+
+/* Radial background glow */
+#hero::before{
+  content:'';position:absolute;
+  width:800px;height:800px;
+  background:radial-gradient(ellipse,rgba(212,147,90,.07) 0%,transparent 65%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+
+/* Signal rings */
+.signal-rings{
+  position:absolute;
+  width:640px;height:640px;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.ring{
+  position:absolute;border-radius:50%;
+  border:1px solid var(--amber);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:ringPulse 3.5s ease-out infinite;
+  opacity:0;
+}
+.ring:nth-child(1){width:160px;height:160px;animation-delay:0s;}
+.ring:nth-child(2){width:280px;height:280px;animation-delay:.7s;}
+.ring:nth-child(3){width:420px;height:420px;animation-delay:1.4s;}
+.ring:nth-child(4){width:580px;height:580px;animation-delay:2.1s;}
+@keyframes ringPulse{
+  0%{opacity:.18;transform:translate(-50%,-50%) scale(.85);}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(1.05);}
+}
+
+/* Floating particles */
+.particles{position:absolute;inset:0;pointer-events:none;}
+.particle{
+  position:absolute;width:3px;height:3px;border-radius:50%;
+  background:var(--amber);
+  animation:float linear infinite;
+  opacity:0;
+}
+@keyframes float{
+  0%{opacity:0;transform:translateY(100vh) scale(0);}
+  10%{opacity:.4;}
+  90%{opacity:.2;}
+  100%{opacity:0;transform:translateY(-100px) scale(1) translateX(var(--drift,0px));}
+}
+
+.hero-eyebrow{
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--amber);letter-spacing:.2em;text-transform:uppercase;
+  margin-bottom:24px;
+  animation:fadeUp .7s .2s ease both;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.hero-eyebrow::before,.hero-eyebrow::after{
+  content:'';display:block;width:24px;height:1px;background:var(--amber);opacity:.5;
+}
+
+.hero-h1{
+  font-family:var(--syne);font-size:clamp(52px,8vw,96px);
+  font-weight:800;line-height:1;letter-spacing:-.04em;
+  color:var(--text);margin-bottom:8px;
+  animation:fadeUp .7s .35s ease both;
+}
+.hero-h1 em{
+  font-style:normal;color:var(--amber);
+  text-shadow:0 0 60px var(--glow);
+}
+.hero-sub-h1{
+  font-family:var(--syne);font-size:clamp(28px,4vw,48px);
+  font-weight:700;line-height:1.1;letter-spacing:-.03em;
+  color:var(--text2);margin-bottom:32px;
+  animation:fadeUp .7s .45s ease both;
+}
+
+.hero-rhyme{
+  font-family:var(--dm);font-size:16px;font-weight:300;
+  color:var(--text2);line-height:2;max-width:520px;
+  margin:0 auto 48px;
+  animation:fadeUp .7s .55s ease both;
+  font-style:italic;
+}
+.hero-rhyme strong{color:var(--text);font-weight:500;font-style:normal;}
+
+.hero-actions{
+  display:flex;gap:12px;align-items:center;justify-content:center;
+  flex-wrap:wrap;
+  animation:fadeUp .7s .65s ease both;
+}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════
+   DOWNLOAD BUTTON — THE STAR
+═══════════════════════════════════ */
+.dl-btn{
+  position:relative;overflow:hidden;
+  background:var(--amber);color:#000;
+  font-family:var(--syne);font-size:15px;font-weight:700;
+  padding:18px 36px;border-radius:14px;
+  text-decoration:none;
+  display:inline-flex;align-items:center;gap:12px;
+  box-shadow:0 0 48px var(--glow),0 4px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2);
+  transition:transform .1s,box-shadow .2s;
+  letter-spacing:-.01em;
+}
+.dl-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.15),transparent 50%);
+}
+.dl-btn:hover{transform:scale(1.04);box-shadow:0 0 64px rgba(212,147,90,.4),0 8px 32px rgba(0,0,0,.6);}
+.dl-btn:active{transform:scale(.98);}
+.dl-btn svg{width:22px;height:22px;flex-shrink:0;}
+
+.dl-secondary{
+  color:var(--text2);font-size:13px;font-weight:500;
+  text-decoration:none;padding:18px 24px;border-radius:14px;
+  border:1px solid var(--border);
+  transition:border-color .2s,color .2s;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.dl-secondary:hover{border-color:var(--amber);color:var(--text);}
+
+.hero-badge{
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  color:var(--text2);letter-spacing:.08em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;margin-top:20px;
+  animation:fadeUp .7s .75s ease both;
+}
+.hero-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);}
+
+/* ═══════════════════════════════════
+   MARQUEE
+═══════════════════════════════════ */
+.marquee-wrap{
+  overflow:hidden;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  padding:14px 0;background:var(--card);
+}
+.marquee-inner{
+  display:flex;gap:0;width:max-content;
+  animation:marquee 22s linear infinite;
+}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marquee-item{
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  color:var(--text2);letter-spacing:.12em;text-transform:uppercase;
+  padding:0 40px;white-space:nowrap;
+  display:flex;align-items:center;gap:10px;
+}
+.marquee-item span{color:var(--amber);font-size:14px;}
+
+/* ═══════════════════════════════════
+   SECTIONS
+═══════════════════════════════════ */
+section{padding:120px 24px;max-width:1200px;margin:0 auto;}
+.section-label{
+  font-family:var(--mono);font-size:10px;font-weight:700;
+  color:var(--amber);letter-spacing:.2em;text-transform:uppercase;
+  margin-bottom:16px;display:block;
+}
+.section-h2{
+  font-family:var(--syne);font-size:clamp(36px,5vw,60px);
+  font-weight:800;letter-spacing:-.04em;line-height:1.05;
+  color:var(--text);margin-bottom:20px;
+}
+.section-h2 em{font-style:normal;color:var(--amber);}
+.section-lead{
+  font-size:16px;font-weight:300;color:var(--text2);
+  line-height:1.8;max-width:560px;margin-bottom:64px;
+}
+
+/* ═══════════════════════════════════
+   MANIFESTO SECTION
+═══════════════════════════════════ */
+#manifesto{
+  padding:120px 40px;
+  background:var(--card);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  max-width:none;
+}
+.manifesto-inner{max-width:1100px;margin:0 auto;}
+.manifesto-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;align-items:center;
+}
+.manifesto-lines{display:flex;flex-direction:column;gap:20px;}
+.manifesto-line{
+  font-family:var(--syne);font-size:clamp(20px,2.5vw,28px);
+  font-weight:700;letter-spacing:-.03em;color:var(--text);
+  line-height:1.25;
+  opacity:0;transform:translateX(-30px);
+  transition:opacity .5s,transform .5s;
+}
+.manifesto-line.visible{opacity:1;transform:none;}
+.manifesto-line em{
+  font-style:normal;color:var(--amber);
+  text-shadow:0 0 30px var(--glow-sm);
+}
+.manifesto-line.dim{color:var(--text2);}
+
+.manifesto-stat-block{display:flex;flex-direction:column;gap:24px;}
+.stat-item{
+  border-left:2px solid var(--amber);padding-left:20px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .5s,transform .5s;
+}
+.stat-item.visible{opacity:1;transform:none;}
+.stat-num{
+  font-family:var(--syne);font-size:52px;font-weight:800;
+  color:var(--amber);letter-spacing:-.05em;line-height:1;
+  text-shadow:0 0 40px var(--glow);
+}
+.stat-label{font-size:13px;color:var(--text2);font-weight:400;margin-top:4px;}
+
+/* ═══════════════════════════════════
+   FEATURES
+═══════════════════════════════════ */
+.features-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+}
+.feat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:20px;padding:28px;
+  position:relative;overflow:hidden;
+  opacity:0;transform:translateY(30px);
+  transition:opacity .5s,transform .5s,border-color .2s;
+}
+.feat-card.visible{opacity:1;transform:none;}
+.feat-card:hover{border-color:var(--amber);}
+.feat-card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.feat-card:hover::before{opacity:.5;}
+
+.feat-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:rgba(212,147,90,.1);border:1px solid var(--amber);
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:20px;
+}
+.feat-icon svg{width:20px;height:20px;color:var(--amber);}
+.feat-name{
+  font-family:var(--syne);font-size:18px;font-weight:700;
+  letter-spacing:-.02em;color:var(--text);margin-bottom:10px;
+}
+.feat-desc{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:14px;}
+.feat-rhyme{
+  font-family:var(--dm);font-size:12px;font-style:italic;
+  color:var(--amber);opacity:.8;line-height:1.5;
+  border-top:1px solid var(--border);padding-top:14px;margin-top:auto;
+}
+
+/* Large feature card */
+.feat-card.wide{grid-column:span 2;}
+.feat-card.tall{grid-row:span 2;}
+
+/* ═══════════════════════════════════
+   HOW IT WORKS
+═══════════════════════════════════ */
+#how{background:var(--bg);}
+.steps{display:flex;flex-direction:column;gap:0;max-width:780px;margin:0 auto;}
+.step{
+  display:grid;grid-template-columns:64px 1fr;gap:32px;
+  padding:40px 0;border-bottom:1px solid var(--divider);
+  position:relative;
+  opacity:0;transform:translateX(-20px);
+  transition:opacity .5s,transform .5s;
+}
+.step.visible{opacity:1;transform:none;}
+.step:last-child{border-bottom:none;}
+.step-num-wrap{display:flex;flex-direction:column;align-items:center;gap:0;}
+.step-n{
+  width:52px;height:52px;border-radius:14px;
+  background:rgba(212,147,90,.1);border:1.5px solid var(--amber);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:18px;font-weight:700;color:var(--amber);
+  flex-shrink:0;
+}
+.step-line{flex:1;width:1px;background:var(--divider);margin-top:8px;}
+.step-body{padding-bottom:8px;}
+.step-head{
+  font-family:var(--syne);font-size:22px;font-weight:700;
+  letter-spacing:-.03em;color:var(--text);margin-bottom:10px;margin-top:14px;
+}
+.step-text{font-size:14px;color:var(--text2);line-height:1.8;}
+.step-code{
+  font-family:var(--mono);font-size:11px;color:var(--amber);
+  background:rgba(212,147,90,.06);border:1px solid rgba(212,147,90,.15);
+  border-radius:8px;padding:10px 14px;margin-top:14px;
+  display:inline-block;letter-spacing:.02em;
+}
+
+/* ═══════════════════════════════════
+   USE CASES
+═══════════════════════════════════ */
+#usecases{background:none;}
+.use-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:12px;
+}
+.use-card{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:28px;display:flex;gap:20px;align-items:flex-start;
+  opacity:0;transform:scale(.96);
+  transition:opacity .4s,transform .4s,border-color .2s;
+}
+.use-card.visible{opacity:1;transform:none;}
+.use-card:hover{border-color:var(--amber);}
+.use-emoji{
+  font-size:32px;line-height:1;flex-shrink:0;
+  filter:saturate(0.8);
+}
+.use-head{
+  font-family:var(--syne);font-size:17px;font-weight:700;
+  letter-spacing:-.02em;color:var(--text);margin-bottom:8px;
+}
+.use-text{font-size:13px;color:var(--text2);line-height:1.7;}
+.use-tag{
+  display:inline-block;margin-top:12px;
+  font-family:var(--mono);font-size:9px;font-weight:700;
+  color:var(--amber);background:rgba(212,147,90,.08);
+  border:1px solid rgba(212,147,90,.2);
+  border-radius:5px;padding:3px 9px;letter-spacing:.05em;text-transform:uppercase;
+}
+
+/* ═══════════════════════════════════
+   INSTALL GUIDE
+═══════════════════════════════════ */
+#install{
+  background:var(--card);
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  max-width:none;padding:120px 40px;
+}
+.install-inner{max-width:1100px;margin:0 auto;}
+.install-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;}
+
+.install-phones{
+  display:flex;flex-direction:column;gap:12px;
+}
+.phone-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:18px 20px;display:flex;gap:16px;align-items:flex-start;
+  opacity:0;transform:translateX(-20px);
+  transition:opacity .4s,transform .4s;
+}
+.phone-card.visible{opacity:1;transform:none;}
+.phone-brand{
+  font-family:var(--mono);font-size:9px;font-weight:700;
+  color:var(--amber);letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:6px;
+}
+.phone-steps{font-size:12px;color:var(--text2);line-height:1.7;}
+.phone-steps code{
+  font-family:var(--mono);font-size:10px;color:var(--amber);
+  background:rgba(212,147,90,.08);border-radius:4px;padding:1px 5px;
+}
+
+.install-steps{display:flex;flex-direction:column;gap:20px;}
+.install-step{
+  display:flex;gap:16px;align-items:flex-start;
+  opacity:0;transform:translateY(16px);
+  transition:opacity .4s,transform .4s;
+}
+.install-step.visible{opacity:1;transform:none;}
+.install-num{
+  width:30px;height:30px;border-radius:8px;
+  background:var(--amber);color:#000;
+  font-family:var(--mono);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.install-text{font-size:14px;color:var(--text2);line-height:1.7;padding-top:4px;}
+.install-text strong{color:var(--text);font-weight:600;}
+
+.warning-box{
+  background:rgba(224,82,82,.06);border:1px solid rgba(224,82,82,.2);
+  border-radius:12px;padding:16px 18px;
+  display:flex;gap:12px;align-items:flex-start;margin-top:8px;
+}
+.warning-box svg{width:18px;height:18px;color:var(--red);flex-shrink:0;margin-top:1px;}
+.warning-box p{font-size:12px;color:var(--text2);line-height:1.6;}
+
+/* ═══════════════════════════════════
+   DOWNLOAD SECTION
+═══════════════════════════════════ */
+#download{
+  text-align:center;padding:140px 24px;
+  position:relative;overflow:hidden;
+}
+#download::before{
+  content:'';position:absolute;
+  width:900px;height:600px;
+  background:radial-gradient(ellipse,rgba(212,147,90,.06) 0%,transparent 65%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  pointer-events:none;
+}
+.dl-rings{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:700px;height:700px;pointer-events:none;
+}
+.dl-ring{
+  position:absolute;border-radius:50%;
+  border:1px solid rgba(212,147,90,.08);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+}
+.dl-ring:nth-child(1){width:200px;height:200px;}
+.dl-ring:nth-child(2){width:350px;height:350px;}
+.dl-ring:nth-child(3){width:500px;height:500px;}
+.dl-ring:nth-child(4){width:650px;height:650px;}
+
+.dl-section-h{
+  font-family:var(--syne);font-size:clamp(40px,6vw,72px);
+  font-weight:800;letter-spacing:-.05em;line-height:1.05;
+  margin-bottom:20px;position:relative;
+}
+.dl-section-h em{font-style:normal;color:var(--amber);}
+.dl-tagline{
+  font-size:16px;font-weight:300;color:var(--text2);
+  max-width:480px;margin:0 auto 48px;line-height:1.8;
+  font-style:italic;
+}
+.dl-meta{
+  margin-top:28px;display:flex;justify-content:center;gap:32px;flex-wrap:wrap;
+}
+.dl-meta-item{
+  font-family:var(--mono);font-size:10px;font-weight:600;
+  color:var(--text2);letter-spacing:.08em;text-transform:uppercase;
+  display:flex;align-items:center;gap:6px;
+}
+.dl-meta-item::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--amber);}
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+footer{
+  border-top:1px solid var(--border);
+  padding:48px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:24px;
+}
+.footer-logo{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--amber);}
+.footer-text{font-size:12px;color:var(--text2);}
+.footer-links{display:flex;gap:24px;}
+.footer-links a{font-size:12px;color:var(--text2);text-decoration:none;transition:color .2s;}
+.footer-links a:hover{color:var(--amber);}
+
+/* ═══════════════════════════════════
+   ANIMATIONS / SCROLL REVEAL
+═══════════════════════════════════ */
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .6s ease,transform .6s ease;}
+.reveal.visible{opacity:1;transform:none;}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+.reveal-delay-4{transition-delay:.4s}
+
+/* Stagger feature cards */
+.feat-card:nth-child(1){transition-delay:.0s}
+.feat-card:nth-child(2){transition-delay:.08s}
+.feat-card:nth-child(3){transition-delay:.16s}
+.feat-card:nth-child(4){transition-delay:.24s}
+.feat-card:nth-child(5){transition-delay:.32s}
+.feat-card:nth-child(6){transition-delay:.40s}
+
+.step:nth-child(1){transition-delay:.0s}
+.step:nth-child(2){transition-delay:.1s}
+.step:nth-child(3){transition-delay:.2s}
+.step:nth-child(4){transition-delay:.3s}
+.step:nth-child(5){transition-delay:.4s}
+
+.use-card:nth-child(1){transition-delay:.0s}
+.use-card:nth-child(2){transition-delay:.1s}
+.use-card:nth-child(3){transition-delay:.2s}
+.use-card:nth-child(4){transition-delay:.3s}
+
+/* ═══════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════ */
+@media(max-width:900px){
+  nav{padding:0 20px;}
+  .nav-links{display:none;}
+  .features-grid{grid-template-columns:1fr;}
+  .feat-card.wide{grid-column:span 1;}
+  .manifesto-grid,.install-grid{grid-template-columns:1fr;}
+  .manifesto-stat-block{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .use-grid{grid-template-columns:1fr;}
+  footer{flex-direction:column;align-items:flex-start;}
+}
+@media(max-width:600px){
+  section{padding:80px 20px;}
+  .hero-actions{flex-direction:column;width:100%;}
+  .dl-btn,.dl-secondary{width:100%;justify-content:center;}
+  .manifesto-stat-block{grid-template-columns:1fr;}
+  .stat-num{font-size:40px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Nav -->
+<nav>
+  <a href="#" class="nav-logo">echodrop</a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#usecases">Use cases</a></li>
+    <li><a href="#install">Install</a></li>
+  </ul>
+  <a href="https://drive.google.com/file/d/1lj2MxoBQ3vZcVqsT6jc2tG9D8f5Gvw0G/view?usp=sharing" download class="nav-cta">Download APK</a>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="signal-rings">
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+    <div class="ring"></div>
+  </div>
+  <div class="particles" id="particles"></div>
+
+  <span class="hero-eyebrow">Bluetooth Mesh · No Internet · DTN Protocol</span>
+
+  <h1 class="hero-h1"><em>Echo</em>Drop</h1>
+  <div class="hero-sub-h1">When the signal's gone,<br/>the message carries on.</div>
+
+  <p class="hero-rhyme">
+    No towers, no servers, no trace left behind.<br/>
+    Just <strong>phone to phone</strong>, encrypted, designed.<br/>
+    Drop your words in the air — let the <strong>mesh</strong> do the rest.<br/>
+    Offline communication, <strong>redefined</strong>.
+  </p>
+
+  <div class="hero-actions">
+    <a href="https://drive.google.com/file/d/1lj2MxoBQ3vZcVqsT6jc2tG9D8f5Gvw0G/view?usp=sharing" download class="dl-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+      Download APK — Free
+    </a>
+    <a href="#how" class="dl-secondary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+      How it works
+    </a>
+  </div>
+
+  <div class="hero-badge">Android 11+ · No account required · Open source spirit</div>
+</section>
+
+<!-- Marquee -->
+<div class="marquee-wrap">
+  <div class="marquee-inner">
+    <div class="marquee-item"><span>⊹</span> BLE Mesh Networking</div>
+    <div class="marquee-item"><span>⊹</span> Store · Carry · Forward</div>
+    <div class="marquee-item"><span>⊹</span> AES-256 Encryption</div>
+    <div class="marquee-item"><span>⊹</span> 7-Hop Epidemic Routing</div>
+    <div class="marquee-item"><span>⊹</span> Zero Internet Required</div>
+    <div class="marquee-item"><span>⊹</span> TTL Auto-Expiry</div>
+    <div class="marquee-item"><span>⊹</span> Private Channels</div>
+    <div class="marquee-item"><span>⊹</span> No GPS · No Accounts</div>
+    <!-- duplicate for seamless loop -->
+    <div class="marquee-item"><span>⊹</span> BLE Mesh Networking</div>
+    <div class="marquee-item"><span>⊹</span> Store · Carry · Forward</div>
+    <div class="marquee-item"><span>⊹</span> AES-256 Encryption</div>
+    <div class="marquee-item"><span>⊹</span> 7-Hop Epidemic Routing</div>
+    <div class="marquee-item"><span>⊹</span> Zero Internet Required</div>
+    <div class="marquee-item"><span>⊹</span> TTL Auto-Expiry</div>
+    <div class="marquee-item"><span>⊹</span> Private Channels</div>
+    <div class="marquee-item"><span>⊹</span> No GPS · No Accounts</div>
+  </div>
+</div>
+
+<!-- Manifesto -->
+<div id="manifesto">
+  <div class="manifesto-inner">
+    <div class="manifesto-grid">
+      <div class="manifesto-lines">
+        <span class="section-label">The EchoDrop Manifesto</span>
+        <div class="manifesto-line">Messages that <em>travel without towers.</em></div>
+        <div class="manifesto-line dim">Privacy that doesn't ask permission.</div>
+        <div class="manifesto-line">Networks built from <em>the phones in the room.</em></div>
+        <div class="manifesto-line dim">Communication that outlives the outage.</div>
+        <div class="manifesto-line">Your words, <em>your signal,</em> your mesh.</div>
+        <div class="manifesto-line dim">No company in the middle. Ever.</div>
+      </div>
+      <div class="manifesto-stat-block">
+        <div class="stat-item">
+          <div class="stat-num">7</div>
+          <div class="stat-label">Maximum hops a message can relay across devices</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">0ms</div>
+          <div class="stat-label">Internet latency — because no internet is used</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">24h</div>
+          <div class="stat-label">Maximum message TTL — then it self-destructs</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">∞</div>
+          <div class="stat-label">People who can receive your broadcast nearby</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Features -->
+<section id="features">
+  <span class="section-label reveal">What it does</span>
+  <h2 class="section-h2 reveal reveal-delay-1">Built for the <em>edges</em><br/>of connectivity.</h2>
+  <p class="section-lead reveal reveal-delay-2">Every feature was designed for one goal: get your message through even when the world's infrastructure doesn't cooperate.</p>
+
+  <div class="features-grid">
+    <!-- BLE Mesh -->
+    <div class="feat-card wide">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 17.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/></svg>
+      </div>
+      <div class="feat-name">Bluetooth Mesh Discovery</div>
+      <p class="feat-desc">EchoDrop uses BLE (Bluetooth Low Energy) to continuously scan for nearby devices running the app. When a peer is found, it negotiates a GATT connection and exchanges manifests — comparing what each side has and syncing the difference. No pairing required. No handshakes. Just signal.</p>
+      <div class="feat-rhyme">"Close enough to breathe the same air?<br/>Close enough for EchoDrop to care."</div>
+    </div>
+
+    <!-- Store & Forward -->
+    <div class="feat-card">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.25 6.375c0 8.418-7.806 15-16.5 15a18.75 18.75 0 01-4.807-.665 10.878 10.878 0 01-2.826-1.41c-.503-.35-.697-.935-.476-1.491l.985-2.548a.75.75 0 01.744-.507l3.75.293a.75.75 0 01.602.403l1.05 2.1a14.25 14.25 0 009.434-8.745L12 11.25a.75.75 0 01-.649-.78L11.793 7h.457a.75.75 0 01.742.649l.143 1.015a14.25 14.25 0 007.093-2.26.75.75 0 01.972.972z"/></svg>
+      </div>
+      <div class="feat-name">Store · Carry · Forward</div>
+      <p class="feat-desc">Messages are stored locally on each device and forwarded whenever a new peer is encountered. Your phone becomes a relay node, carrying messages through space and time until they reach their destination.</p>
+      <div class="feat-rhyme">"Carry the message in your pocket.<br/>It'll find its people — don't you forget it."</div>
+    </div>
+
+    <!-- Encryption -->
+    <div class="feat-card">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+      </div>
+      <div class="feat-name">AES-256 Private Chats</div>
+      <p class="feat-desc">Private channels use a shared code for key derivation. Messages are encrypted end-to-end — even the relay devices can't read them. Share the code in person; the encryption does the rest.</p>
+      <div class="feat-rhyme">"256 bits of silence<br/>keeping your secrets from the giants."</div>
+    </div>
+
+    <!-- TTL -->
+    <div class="feat-card">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      </div>
+      <div class="feat-name">Self-Destructing Messages</div>
+      <p class="feat-desc">Every message has a TTL — 1 hour, 6 hours, or 24 hours. When time's up, it's gone from every device it ever touched. No database. No archive. No receipts.</p>
+      <div class="feat-rhyme">"Burn after reading? We don't wait for reading."</div>
+    </div>
+
+    <!-- Epidemic Routing -->
+    <div class="feat-card">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3"/></svg>
+      </div>
+      <div class="feat-name">Epidemic Routing (RFC 5050)</div>
+      <p class="feat-desc">Messages spread like a controlled wildfire — each relay passes to every peer it meets, up to 7 hops. Duplicate detection prevents infinite loops. The bundle hash is the bouncer.</p>
+      <div class="feat-rhyme">"Spread it right, not spread it wide.<br/>Seven hops and then it dies."</div>
+    </div>
+
+    <!-- Scoped Broadcasts -->
+    <div class="feat-card">
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+      </div>
+      <div class="feat-name">Scoped Broadcasts</div>
+      <p class="feat-desc">Choose your blast radius: Nearby (immediate), Area (neighbourhood), or Event (venue-wide). Priority levels ensure urgent messages travel first through the mesh when bandwidth is scarce.</p>
+      <div class="feat-rhyme">"Shout to the room or whisper to the block.<br/>EchoDrop scopes it. You just talk."</div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section id="how">
+  <span class="section-label reveal">The protocol</span>
+  <h2 class="section-h2 reveal reveal-delay-1">Five steps from<br/><em>your thumb</em> to theirs.</h2>
+  <p class="section-lead reveal reveal-delay-2">No engineers required. No configuration. Just install, write, and let the mesh do the physics.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-n">01</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-body">
+        <div class="step-head">You write. Your phone listens.</div>
+        <p class="step-text">Open EchoDrop and tap the compose button. Write your message — a broadcast for everyone nearby, a scoped alert for the event, or an encrypted private note to your crew. Set the TTL, choose the priority, and tap broadcast.</p>
+        <span class="step-code">📡 BLE_ADV_START manifest=1B</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-n">02</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-body">
+        <div class="step-head">Your phone scans the air.</div>
+        <p class="step-text">EchoDrop continuously scans for nearby Bluetooth devices running the app. When it finds one, it checks the manifest — a lightweight fingerprint of what each device holds. If something's missing, it connects.</p>
+        <span class="step-code">🔍 GATT_CONNECT_REQUEST addr=... willConnect=true</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-n">03</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-body">
+        <div class="step-head">Manifests compare. Bundles transfer.</div>
+        <p class="step-text">Both devices exchange manifests over GATT. The diff is computed — who has what, who needs what — and transfers happen in both directions simultaneously. No round trips. No bloat. Just the delta.</p>
+        <span class="step-code">🔄 GATT_CLI_DIFF toRequest=2 toPush=1</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-n">04</div>
+        <div class="step-line"></div>
+      </div>
+      <div class="step-body">
+        <div class="step-head">The message hops. Unseen, untraced.</div>
+        <p class="step-text">Every device that receives your message becomes a temporary carrier. When they walk into range of another EchoDrop user, it hops again. Up to 7 times. The forward count is embedded in the bundle — when it hits the limit, the chain stops.</p>
+        <span class="step-code">✈️ GATT_BUNDLE_PUSHED forwardCount=3/7</span>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-n">05</div>
+      </div>
+      <div class="step-body">
+        <div class="step-head">It arrives. Then it disappears.</div>
+        <p class="step-text">The recipient's inbox lights up. They read it. The clock has been ticking since you sent it — 1 hour, 6 hours, 24 hours. When the TTL expires, it's erased from every device simultaneously. No traces. No metadata. Nothing to confiscate.</p>
+        <span class="step-code">✅ GATT_BUNDLE_RECEIVED → UI_UPDATE → TTL expiry scheduled</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Use cases -->
+<section id="usecases">
+  <span class="section-label reveal">Where it shines</span>
+  <h2 class="section-h2 reveal reveal-delay-1">When the internet<br/>is the <em>problem.</em></h2>
+  <p class="section-lead reveal reveal-delay-2">EchoDrop was built for the moments when connectivity fails, is surveilled, or simply doesn't exist. Here's where it fits naturally.</p>
+
+  <div class="use-grid">
+    <div class="use-card">
+      <div class="use-emoji">🏟️</div>
+      <div>
+        <div class="use-head">Concerts & Festivals</div>
+        <p class="use-text">Cell towers collapse under 50,000 people. EchoDrop doesn't. Coordinate meetups, share set times, find your crew in the crowd — without fighting for signal.</p>
+        <span class="use-tag">High density · No towers</span>
+      </div>
+    </div>
+
+    <div class="use-card">
+      <div class="use-emoji">⚡</div>
+      <div>
+        <div class="use-head">Disaster Response</div>
+        <p class="use-text">When infrastructure goes down — earthquakes, floods, blackouts — EchoDrop keeps communication alive between first responders and affected communities. Store, carry, forward.</p>
+        <span class="use-tag">Emergency · Resilient</span>
+      </div>
+    </div>
+
+    <div class="use-card">
+      <div class="use-emoji">✊</div>
+      <div>
+        <div class="use-head">Protests & Assemblies</div>
+        <p class="use-text">Coordinate without leaving a trail. Encrypted channels mean only people with the code can read messages. Messages self-delete. No company to subpoena. No server to seize.</p>
+        <span class="use-tag">Private · Encrypted · Ephemeral</span>
+      </div>
+    </div>
+
+    <div class="use-card">
+      <div class="use-emoji">🏕️</div>
+      <div>
+        <div class="use-head">Remote & Off-Grid</div>
+        <p class="use-text">Hiking trails, campsites, remote worksites. EchoDrop works wherever Bluetooth works. No data plan, no roaming charges. Just set up camp and start the mesh.</p>
+        <span class="use-tag">Off-grid · No data plan</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Install Guide -->
+<div id="install">
+  <div class="install-inner">
+    <div class="install-grid">
+      <div>
+        <span class="section-label">Getting it on your phone</span>
+        <h2 class="section-h2">Install in<br/><em>60 seconds.</em></h2>
+        <p style="font-size:15px;color:var(--text2);line-height:1.8;margin-bottom:32px;font-weight:300;">EchoDrop is distributed as a direct APK — no Play Store, no account, no ads, no tracking. You'll need to allow installation from unknown sources. Here's how, for every major Android skin.</p>
+
+        <div class="install-steps">
+          <div class="install-step">
+            <div class="install-num">1</div>
+            <p class="install-text"><strong>Download the APK</strong> using the button on this page. Your browser may warn you — tap <strong>"Download anyway"</strong> or <strong>"Keep"</strong>. This is expected for direct APKs.</p>
+          </div>
+          <div class="install-step">
+            <div class="install-num">2</div>
+            <p class="install-text"><strong>Open your Downloads folder</strong> and tap <strong>echodrop.apk</strong>. Android will ask if you want to allow installs from this source.</p>
+          </div>
+          <div class="install-step">
+            <div class="install-num">3</div>
+            <p class="install-text"><strong>Enable the toggle</strong> — "Allow from this source" or "Install unknown apps." This only applies to your browser app, not the entire phone.</p>
+          </div>
+          <div class="install-step">
+            <div class="install-num">4</div>
+            <p class="install-text"><strong>Tap Install</strong> on the permission screen. EchoDrop installs in seconds. On first launch, grant Bluetooth and Location permissions — both are required for BLE scanning.</p>
+          </div>
+          <div class="install-step">
+            <div class="install-num">5</div>
+            <p class="install-text"><strong>Disable battery optimization</strong> so the app keeps scanning in the background. Your device will show a guide inside the app tailored to your OEM.</p>
+          </div>
+
+          <div class="warning-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+            <p><strong style="color:var(--text)">Why no Play Store?</strong> Direct APK distribution means no middleman reviewing, delaying, or removing the app for political reasons. You get the exact binary built from source. "Unknown source" just means Google didn't package it — not that it's unsafe.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone-specific guides -->
+      <div>
+        <span class="section-label" style="margin-bottom:20px;display:block;">By device manufacturer</span>
+        <div class="install-phones">
+          <div class="phone-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+              <div class="phone-brand">Samsung (OneUI)</div>
+              <div class="phone-steps">Settings → Apps → ⋮ (top right) → Special access → Install unknown apps → Select your browser → <code>Allow from this source ON</code></div>
+            </div>
+          </div>
+          <div class="phone-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+              <div class="phone-brand">Realme / Oppo (ColorOS)</div>
+              <div class="phone-steps">Settings → Additional Settings → Privacy → Install apps from external sources → Toggle on your browser. Also: Settings → App Quick Freeze → Disable for EchoDrop.</div>
+            </div>
+          </div>
+          <div class="phone-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+              <div class="phone-brand">Xiaomi / Redmi (MIUI)</div>
+              <div class="phone-steps">When prompted, tap <code>Settings</code> → enable "Allow from this source." Additionally: Security → Permissions → Autostart → Enable EchoDrop for background running.</div>
+            </div>
+          </div>
+          <div class="phone-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+              <div class="phone-brand">OnePlus (OxygenOS)</div>
+              <div class="phone-steps">Settings → Privacy → Install unknown apps → Select your browser → <code>Allow</code>. Then Battery → Battery Optimization → Find EchoDrop → <code>Don't optimize</code>.</div>
+            </div>
+          </div>
+          <div class="phone-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" style="flex-shrink:0;margin-top:2px"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></svg>
+            <div>
+              <div class="phone-brand">Stock Android / Pixel</div>
+              <div class="phone-steps">Settings → Apps → Special app access → Install unknown apps → Chrome or Files → <code>Allow</code>. Then Settings → Apps → EchoDrop → Battery → <code>Unrestricted</code>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Final download CTA -->
+<section id="download">
+  <div class="dl-rings">
+    <div class="dl-ring"></div>
+    <div class="dl-ring"></div>
+    <div class="dl-ring"></div>
+    <div class="dl-ring"></div>
+  </div>
+
+  <span class="section-label reveal" style="justify-content:center;display:flex">Ready to drop?</span>
+  <h2 class="dl-section-h reveal reveal-delay-1">
+    No towers.<br/>No servers.<br/><em>No excuses.</em>
+  </h2>
+
+  <p class="dl-tagline reveal reveal-delay-2">
+    "The internet can fail. The signal can drop.<br/>But the message between two phones nearby?<br/>That one never has to stop."
+  </p>
+
+  <div class="reveal reveal-delay-3" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+    <a href="https://drive.google.com/file/d/1lj2MxoBQ3vZcVqsT6jc2tG9D8f5Gvw0G/view?usp=sharing" download class="dl-btn" style="font-size:17px;padding:20px 44px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="24" height="24"><path d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+      Download EchoDrop.apk
+    </a>
+  </div>
+
+  <div class="dl-meta reveal reveal-delay-4">
+    <span class="dl-meta-item">Android 11+</span>
+    <span class="dl-meta-item">~8 MB</span>
+    <span class="dl-meta-item">No account</span>
+    <span class="dl-meta-item">No tracking</span>
+    <span class="dl-meta-item">Open source</span>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer>
+  <div class="footer-logo">echodrop</div>
+  <p class="footer-text">Built for the edges. Designed for the people. Released into the mesh.</p>
+  <div class="footer-links">
+    <a href="https://github.com/jiteshh-10/EchoDrop" target="_blank">GitHub</a>
+    <a href="#install">Install guide</a>
+    <a href="#how">Protocol</a>
+  </div>
+</footer>
+
+<script>
+/* ─── CURSOR ─── */
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursorRing');
+let mx = -100, my = -100, rx = -100, ry = -100;
+
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor(){
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+  rx += (mx - rx) * .12;
+  ry += (my - ry) * .12;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+
+document.querySelectorAll('a,button').forEach(el => {
+  el.addEventListener('mouseenter', () => { cursor.classList.add('hover'); ring.classList.add('hover'); });
+  el.addEventListener('mouseleave', () => { cursor.classList.remove('hover'); ring.classList.remove('hover'); });
+});
+document.querySelectorAll('.dl-btn,.nav-cta').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('btn-hover'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('btn-hover'));
+});
+
+/* ─── PARTICLES ─── */
+const pc = document.getElementById('particles');
+for (let i = 0; i < 30; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  p.style.left       = Math.random() * 100 + '%';
+  p.style.animationDuration  = (8 + Math.random() * 14) + 's';
+  p.style.animationDelay     = (Math.random() * 12) + 's';
+  p.style.setProperty('--drift', (Math.random() * 120 - 60) + 'px');
+  p.style.width  = (2 + Math.random() * 2) + 'px';
+  p.style.height = p.style.width;
+  p.style.opacity = Math.random() * 0.4 + 0.1;
+  pc.appendChild(p);
+}
+
+/* ─── SCROLL REVEAL ─── */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll(
+  '.reveal, .feat-card, .step, .use-card, .manifesto-line, .stat-item, .phone-card, .install-step'
+).forEach(el => observer.observe(el));
+
+/* ─── STAGGER DELAYS for manifesto lines ─── */
+document.querySelectorAll('.manifesto-line').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.1) + 's';
+});
+document.querySelectorAll('.stat-item').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.12) + 's';
+});
+document.querySelectorAll('.phone-card').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.08) + 's';
+});
+document.querySelectorAll('.install-step').forEach((el, i) => {
+  el.style.transitionDelay = (i * 0.09) + 's';
+});
+
+/* ─── NAV SCROLL STYLE ─── */
+window.addEventListener('scroll', () => {
+  document.querySelector('nav').style.borderBottomColor =
+    window.scrollY > 60 ? 'rgba(212,147,90,.1)' : 'var(--border)';
+});
+
+/* ─── SMOOTH ANCHOR ─── */
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
